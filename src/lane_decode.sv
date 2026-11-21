@@ -21,7 +21,7 @@ module lane_decode (
     output logic [4:0]  drive_pin,
     output logic [1:0]  drive_act,   
     output logic        drive_mask
-)
+);
 
     localparam logic [4:0] OP_NOP   = 5'd0;
     localparam logic [4:0] OP_JMP   = 5'd1;
@@ -35,7 +35,7 @@ module lane_decode (
     localparam logic [3:0] COND_XDEC   = 4'd2;
 
     localparam logic [2:0] DST_PINS = 3'd0;   
-    localparam logic [2:0] DST_X    = 3'd0;   
+    localparam logic [2:0] DST_X    = 3'd1;   
 
     logic [4:0]  op;
     logic [10:0] arg;
