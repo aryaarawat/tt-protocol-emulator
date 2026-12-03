@@ -3,9 +3,9 @@ project:
   title:        "ASIC Chip Protocol Emulator"      # Project title
   author:       "Aryaa Rawat, Madhav Verma"      # Your name
   discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
-  description:  "Programmable protocol emulator for UART, SPI, and I2C"      # One line description of what your project does
+  description:  "4-lane programmable protocol engine that runs UART, SPI and I2C as firmware"      # One line description of what your project does
   language:     "SystemVerilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
-  clock_hz:     10000000       # Clock frequency in Hz (or 0 if not applicable)
+  clock_hz:     50000000       # Clock frequency in Hz (or 0 if not applicable)
 
   # How many tiles your design occupies? A single tile is about 167x108 uM.
   tiles: "6x4"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 6x2 or 8x2
@@ -18,40 +18,47 @@ project:
   # Don't forget to also update `PROJECT_SOURCES` in test/Makefile.
   source_files:
     - "project.v"
-    - "spi_controller.sv"
+    - "host_if.sv"
+    - "lane.sv"
+    - "lane_ctrl.sv"
+    - "lane_decode.sv"
+    - "lane_datapath.sv"
+    - "imem.sv"
+    - "fifo.sv"
+    - "clk_div.sv"
 
 # The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.
 # This section is for the datasheet/website. Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.).
 pinout:
   # Inputs
-  ui[0]: "TX_DATA[0]"
-  ui[1]: "TX_DATA[1]"
-  ui[2]: "TX_DATA[2]"
-  ui[3]: "TX_DATA[3]"
-  ui[4]: "TX_DATA[4]"
-  ui[5]: "TX_DATA[5]"
-  ui[6]: "TX_DATA[6]"
-  ui[7]: "TX_DATA[7]"
+  ui[0]: "HOST_SCK"
+  ui[1]: "HOST_COPI"
+  ui[2]: "HOST_CS_N"
+  ui[3]: ""
+  ui[4]: ""
+  ui[5]: ""
+  ui[6]: ""
+  ui[7]: ""
 
   # Outputs
-  uo[0]: "RX_DATA[0]"
-  uo[1]: "RX_DATA[1]"
-  uo[2]: "RX_DATA[2]"
-  uo[3]: "RX_DATA[3]"
-  uo[4]: "RX_DATA[4]"
-  uo[5]: "RX_DATA[5]"
-  uo[6]: "RX_DATA[6]"
-  uo[7]: "RX_DATA[7]"
+  uo[0]: "HOST_CIPO"
+  uo[1]: "IRQ"
+  uo[2]: "LANE0_RUN"
+  uo[3]: "LANE1_RUN"
+  uo[4]: "LANE2_RUN"
+  uo[5]: "LANE3_RUN"
+  uo[6]: ""
+  uo[7]: ""
 
   # Bidirectional pins
-  uio[0]: "SPI_START"
-  uio[1]: "SPI_CPOL"
-  uio[2]: "SPI_CPHA"
-  uio[3]: "MISO"
-  uio[4]: "SCLK"
-  uio[5]: "MOSI"
-  uio[6]: "CS_N"
-  uio[7]: "UART_TX"
+  uio[0]: "P0"
+  uio[1]: "P1"
+  uio[2]: "P2"
+  uio[3]: "P3"
+  uio[4]: "P4"
+  uio[5]: "P5"
+  uio[6]: "P6"
+  uio[7]: "P7"
 
 # Do not change!
 yaml_version: 6

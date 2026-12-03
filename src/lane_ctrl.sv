@@ -10,7 +10,8 @@
 //   HALT  - stopped until `restart`
 //
 // Everything only moves on tick_en, except `restart`, which takes effect
-// immediately and sends the PC back to line 0.
+// immediately and sends the PC back to line 0. Enabling a lane also starts
+// it from line 0.
 
 `default_nettype none
 
@@ -70,7 +71,10 @@ module lane_ctrl (
         end
         else begin
             case (curr)
-                IDLE: next = RUN;
+                IDLE: begin                      // just enabled: start at line 0
+                    pc_reset = 1'b1;
+                    next     = RUN;
+                end
 
                 // STALL behaves like RUN, it just remembers that we're waiting
                 RUN, STALL: if (tick_en) begin

@@ -57,6 +57,6 @@ module fifo #(
     // ---------- outputs ----------
     assign rd_data = mem[rd_ptr];       // front item, always visible
     assign empty   = (count == 0);
-    assign full    = (count == DEPTH);
-
+    assign full = (count == ($clog2(DEPTH)+1)'(DEPTH));
+    
 endmodule
