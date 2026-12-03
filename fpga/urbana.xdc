@@ -36,12 +36,15 @@ set_property -dict { PACKAGE_PIN E17  IOSTANDARD LVCMOS33 } [get_ports { led[6] 
 set_property -dict { PACKAGE_PIN D17  IOSTANDARD LVCMOS33 } [get_ports { led[7] }]
 set_property -dict { PACKAGE_PIN C17  IOSTANDARD LVCMOS33 } [get_ports { led[8] }]
 
-## UART TX -> onboard USB-UART bridge -> PC COM port
-set_property -dict { PACKAGE_PIN B16  IOSTANDARD LVCMOS33 } [get_ports { uart_tx }]
+## USB-UART bridge. B16 (FPGA -> PC) is from the existing build; A16 (PC -> FPGA)
+## follows the same Real Digital master file -- check it against your board revision.
+set_property -dict { PACKAGE_PIN B16  IOSTANDARD LVCMOS33 } [get_ports { usb_uart_tx }]
+set_property -dict { PACKAGE_PIN A16  IOSTANDARD LVCMOS33 } [get_ports { usb_uart_rx }]
 
-## SPI on PMOD A. JA2 is skipped because the master file lists the same
-## package pins (H13/H14) for both JA2 and JB2.
-set_property -dict { PACKAGE_PIN F14  IOSTANDARD LVCMOS33 } [get_ports { spi_sclk }]
-set_property -dict { PACKAGE_PIN F15  IOSTANDARD LVCMOS33 } [get_ports { spi_mosi }]
-set_property -dict { PACKAGE_PIN J13  IOSTANDARD LVCMOS33 } [get_ports { spi_cs_n }]
-set_property -dict { PACKAGE_PIN J14  IOSTANDARD LVCMOS33 } [get_ports { spi_miso }]
+## Protocol pins on PMOD A (open-drain capable; internal pull-ups for I2C).
+## JA2 is skipped because the master file lists the same package pins
+## (H13/H14) for both JA2 and JB2.
+set_property -dict { PACKAGE_PIN F14  IOSTANDARD LVCMOS33 PULLUP TRUE } [get_ports { pmod_p0 }]
+set_property -dict { PACKAGE_PIN F15  IOSTANDARD LVCMOS33 PULLUP TRUE } [get_ports { pmod_p1 }]
+set_property -dict { PACKAGE_PIN J13  IOSTANDARD LVCMOS33 PULLUP TRUE } [get_ports { pmod_p6 }]
+set_property -dict { PACKAGE_PIN J14  IOSTANDARD LVCMOS33 PULLUP TRUE } [get_ports { pmod_p7 }]

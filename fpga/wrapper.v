@@ -2,25 +2,27 @@
 
 // FPGA top for the RealDigital Urbana board (100 MHz clock).
 //
+// The PC drives the emulator's host port through the USB-UART bridge
+// (see uart_bridge.v and pemu_host.py). Four of the eight protocol pins come
+// out on PMOD A; the other four are left floating-high inside the FPGA.
+//
 //   BTN[0]     reset (active-high pushbutton)
-//   BTN[1]     start one SPI transfer
-//   SW[7:0]    SPI byte to transmit
-//   SW[8]      SPI CPOL
-//   SW[9]      SPI CPHA
-//   LED[7:0]   SPI byte last received
-//   LED[8]     SPI transfer in progress (CS asserted)
-//   PMOD A     SCLK / MOSI / CS_N / MISO (see urbana.xdc)
-//   UART TX    USB-UART bridge, 115200 baud 8N1, sends 'U' (0x55) forever
+//   LED[3:0]   lane 0-3 running
+//   LED[4]     IRQ
+//   LED[8]     bridge busy
+//   PMOD A     P0 (UART TX), P1 (UART RX), P6 (I2C SDA), P7 (I2C SCL)
+//              -- see urbana.xdc. Jumper P0 to P1 for a UART loopback test.
 module fpga_top (
-    input  wire        clk_100mhz,
-    input  wire [1:0]  btn,
-    input  wire [9:0]  sw,
-    output wire [8:0]  led,
-    output wire        uart_tx,
-    output wire        spi_sclk,
-    output wire        spi_mosi,
-    output wire        spi_cs_n,
-    input  wire        spi_miso
+    input  wire       clk_100mhz,
+    input  wire [1:0] btn,
+    input  wire [9:0] sw,
+    output wire [8:0] led,
+    input  wire       usb_uart_rx,   // PC -> FPGA
+    output wire       usb_uart_tx,   // FPGA -> PC
+    inout  wire       pmod_p0,
+    inout  wire       pmod_p1,
+    inout  wire       pmod_p6,
+    inout  wire       pmod_p7
 );
 
   // Reset: assert immediately on button press, release synchronously.
@@ -31,43 +33,44 @@ module fpga_top (
   end
   wire rst_n = rst_sync[1];
 
-  // Debounce the start button: only accept a new level once it has been
-  // stable for 2^20 clocks (~10 ms), so one press starts one transfer.
-  reg [1:0]  start_sync = 2'b00;
-  reg        start_btn  = 1'b0;
-  reg [19:0] start_cnt  = 20'd0;
-  always @(posedge clk_100mhz) begin
-    start_sync <= {start_sync[0], btn[1]};
-    if (start_sync[1] == start_btn) begin
-      start_cnt <= 20'd0;
-    end else begin
-      start_cnt <= start_cnt + 1'b1;
-      if (&start_cnt) start_btn <= start_sync[1];
-    end
-  end
+  wire h_sck, h_copi, h_cs_n, h_cipo, bridge_busy;
 
-  wire [7:0] uo_out;
-  wire [7:0] uio_out;
-
-  tt_um_example #(
-      .CLKS_PER_BIT(868),  // 100 MHz / 868 = 115200 baud
-      .SPI_CLK_DIV (50)    // 100 MHz / (2 * 50) = 1 MHz SCLK
-  ) dut (
-      .ui_in   (sw[7:0]),
-      .uo_out  (uo_out),
-      .uio_in  ({4'b0000, spi_miso, sw[9], sw[8], start_btn}),
-      .uio_out (uio_out),
-      .uio_oe  (),
-      .ena     (1'b1),
-      .clk     (clk_100mhz),
-      .rst_n   (rst_n)
+  uart_bridge bridge (
+      .clk    (clk_100mhz),
+      .rst_n  (rst_n),
+      .uart_rx(usb_uart_rx),
+      .uart_tx(usb_uart_tx),
+      .sck    (h_sck),
+      .copi   (h_copi),
+      .cs_n   (h_cs_n),
+      .cipo   (h_cipo),
+      .busy   (bridge_busy)
   );
 
-  assign led[7:0] = uo_out;
-  assign led[8]   = ~uio_out[6];
-  assign spi_sclk = uio_out[4];
-  assign spi_mosi = uio_out[5];
-  assign spi_cs_n = uio_out[6];
-  assign uart_tx  = uio_out[7];
+  wire [7:0] uo_out, uio_out, uio_oe;
+  wire [7:0] uio_in;
+
+  tt_um_example dut (
+      .ui_in  ({5'b00000, h_cs_n, h_copi, h_sck}),
+      .uo_out (uo_out),
+      .uio_in (uio_in),
+      .uio_out(uio_out),
+      .uio_oe (uio_oe),
+      .ena    (1'b1),
+      .clk    (clk_100mhz),
+      .rst_n  (rst_n)
+  );
+  assign h_cipo = uo_out[0];
+
+  // Pads: tri-state outputs, pull-ups in the constraints file
+  assign pmod_p0 = uio_oe[0] ? uio_out[0] : 1'bz;
+  assign pmod_p1 = uio_oe[1] ? uio_out[1] : 1'bz;
+  assign pmod_p6 = uio_oe[6] ? uio_out[6] : 1'bz;
+  assign pmod_p7 = uio_oe[7] ? uio_out[7] : 1'bz;
+  assign uio_in  = {pmod_p7, pmod_p6, 4'b1111, pmod_p1, pmod_p0};
+
+  assign led = {bridge_busy, 3'b000, uo_out[1], uo_out[5:2]};
+
+  wire _unused = &{1'b0, btn[1], sw, uo_out[7:6]};
 
 endmodule
